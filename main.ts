@@ -4,7 +4,7 @@
 // Deterministic: no network, no wall-clock, no randomness.
 // Output goes to MAKEFUN_OUTPUT_DIR (grader runs read-only; never a cwd-relative output/).
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LINE =
@@ -14,5 +14,14 @@ const inputDir = process.env.MAKEFUN_INPUT_DIR ?? "/input";
 void inputDir; // No input files are needed for this one-liner entry.
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+// The grader may run with an output dir that does not exist yet; create it
+// (recursive) instead of failing on the first write.
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, "output.txt"), LINE + "\n", "utf8");
+
+// Verify the write landed intact: a silent partial write would otherwise
+// exit 0 and score 0. Fail loudly instead so the grader reports the error.
+const written = readFileSync(join(outDir, "output.txt"), "utf8");
+if (written !== LINE + "\n") {
+  throw new Error("output.txt verification failed: content mismatch");
+}
